@@ -1,0 +1,91 @@
+name: Deploy
+
+# Phase-3 CI/CD: builds the monorepo and publishes:
+#   - apps/api  -> Cloudflare Worker "autoflow-api" (wrangler deploy)
+#   - apps/web  -> Cloudflare Pages "autoflow-web"   (wrangler pages deploy out)
+# Required GitHub repository secrets:
+#   CLOUDFLARE_API_TOKEN    (Workers Scripts:Edit, Pages:Edit, DNS:Edit on the zone)
+#   CLOUDFLARE_ACCOUNT_ID
+#   DATABASE_URL            (Supabase session pooler string)
+#   JWT_SECRET              (openssl rand -base64 32)
+#   ENCRYPTION_KEY          (openssl rand -base64 32)
+#   GITHUB_WEBHOOK_SECRET   (also set in the GitHub webhook that points at /hooks/github)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+
+      - name: Build web (static export)
+        run: pnpm --filter @autoflow/web build
+        env:
+          NEXT_PUBLIC_API_BASE: https://autoflow-api.${{ secrets.CF_ZONE_DOMAIN }}
+
+      - name: Publish API Worker
+        working-directory: apps/api
+        run: pnpm wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Sync Worker secrets
+        working-directory: apps/api
+        run: |
+          printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nENCRYPTION_KEY=%s\nGITHUB_WEBHOOK_SECRET=%s\n' \
+            "$DATABASE_URL" "$JWT_SECRET" "$ENCRYPTION_KEY" "$GITHUB_WEBHOOK_SECRET" \
+            | pnpm wrangler secret bulk -
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          GITHUB_WEBHOOK_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+
+      - name: Publish Web to Pages
+        working-directory: apps/web
+        run: pnpm wrangler pages deploy out --project-name autoflow-web --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: DNS record for the API subdomain
+        if: ${{ secrets.CF_ZONE_DOMAIN != '' && secrets.CF_ZONE_ID != '' }}
+        run: |
+          curl -sS -X POST \
+            "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/dns_records" \
+            -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            --data '{"type":"CNAME","name":"autoflow-api","content":"autoflow-api.<account>.workers.dev","proxied":true}' || true
+        # The web subdomain (e.g. n8n-ir.<zone>) is attached to the Pages project's
+        # custom domains; set it once in the Pages project settings or via API.
+
+      - name: Smoke test
+        run: |
+          sleep 15
+          curl -fsS "https://autoflow-api.<account>.workers.dev/health" && echo "worker OK"

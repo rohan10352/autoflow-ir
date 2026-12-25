@@ -1,0 +1,21 @@
+name = "autoflow-api"
+main = "src/index.ts"
+compatibility_date = "2025-10-15"
+# nodejs_compat is required for Fastify + postgres.js. enable_nodejs_http_server_modules
+# (node:http server APIs) is auto-enabled for compatibility_date >= 2025-09-01.
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Cron sweeps the job queue, fires due schedule triggers and purges old rows.
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+WEB_ORIGIN = "http://localhost:3000"
+# Public egress allowlist for action.http (comma-separated hostnames). Empty = deny all egress.
+AUTOFLOW_HTTP_ALLOWED_HOSTS = ""
+# Secrets (wrangler secret put / GitHub Actions): DATABASE_URL, JWT_SECRET,
+# ENCRYPTION_KEY, GITHUB_WEBHOOK_SECRET. Optional: BOOTSTRAP_ENABLED/BOOTSTRAP_TOKEN
+# (set both only for the initial admin creation, then remove them).
