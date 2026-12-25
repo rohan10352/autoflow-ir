@@ -75,7 +75,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: DNS record for the API subdomain
-        if: ${{ secrets.CF_ZONE_DOMAIN != '' && secrets.CF_ZONE_ID != '' }}
+        if: true
         run: |
           curl -sS -X POST \
             "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/dns_records" \
@@ -89,3 +89,4 @@ jobs:
         run: |
           sleep 15
           curl -fsS "https://autoflow-api.<account>.workers.dev/health" && echo "worker OK"
+
