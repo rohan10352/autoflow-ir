@@ -18,6 +18,8 @@ export function makeExecutorDeps(db: Db, env: Env, job: ClaimedJob) {
           idempotencyKey: `delay:${executionId}:${runAt.toISOString()}` });
       });
     },
+    assertOwned: (executionId: string): Promise<void> => assertLease(db, job),
+    idempotencyKey: (executionId: string, nodeKey: string): string => `${executionId}:${nodeKey}`,
     lease: { jobId: job.id, workerId: job.workerId, attempt: job.attempts, assertOwned: () => assertLease(db, job) },
   } satisfies ExecutorDeps & { lease: { jobId: number; workerId: string; attempt: number; assertOwned(): Promise<void> } };
 }

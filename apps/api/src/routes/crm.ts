@@ -26,12 +26,14 @@ export async function crmRoutes(app: FastifyInstance): Promise<void> {
   });
   app.post("/crm/contacts", write, async (req, reply) => {
     const b = contact.parse(req.body);
-    const [row] = await app.db.insert(crmContacts).values({ ...b, workspaceId: req.auth!.workspaceId, lastInteractionAt: b.lastInteractionAt ? new Date(b.lastInteractionAt) : null }).returning();
+    const { lastInteractionAt: _lia, ...rest } = b;
+    const [row] = await app.db.insert(crmContacts).values({ ...rest, workspaceId: req.auth!.workspaceId, lastInteractionAt: _lia ? new Date(_lia) : null }).returning();
     return reply.code(201).send({ contact: row });
   });
   app.put("/crm/contacts/:id", write, async (req) => {
     const { id } = idParams.parse(req.params); const b = contact.partial().parse(req.body);
-    const patch = { ...b, ...(b.lastInteractionAt !== undefined ? { lastInteractionAt: b.lastInteractionAt ? new Date(b.lastInteractionAt) : null } : {}), updatedAt: new Date() };
+    const { lastInteractionAt: _lia, ...rest } = b;
+    const patch = { ...rest, ...(_lia !== undefined ? { lastInteractionAt: _lia ? new Date(_lia) : null } : {}), updatedAt: new Date() };
     const [row] = await app.db.update(crmContacts).set(patch).where(and(eq(crmContacts.id, id), eq(crmContacts.workspaceId, req.auth!.workspaceId))).returning();
     assert(row); return { contact: row };
   });

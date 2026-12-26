@@ -5,3 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+
+overrides:
+  drizzle-orm: 0.44.7
+  "@cloudflare/workers-types": "5.20261208.1"

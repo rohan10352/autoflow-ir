@@ -40,10 +40,12 @@ export async function buildApp(deps: AppDependencies | (() => AppDependencies)) 
   app.addHook("onSend", async (_req, reply) => {
     reply.header("x-content-type-options", "nosniff").header("cache-control", "no-store").header("referrer-policy", "no-referrer");
   });
-  app.setErrorHandler((error, _req, reply) => {
-    if (error instanceof ZodError || error.validation) return reply.code(400).send({ error: "invalid_request" });
-    if (error instanceof ApiError) return reply.code(error.statusCode).send({ error: error.code });
-    if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) return reply.code(error.statusCode).send({ error: "invalid_request" });
+  app.setErrorHandler((error: unknown, _req, reply) => {
+    if (error instanceof ZodError) return reply.code(400).send({ error: "invalid_request" });
+    const err = error as { statusCode?: number; code?: string; validation?: boolean };
+    if (err.validation) return reply.code(400).send({ error: "invalid_request" });
+    if (err instanceof ApiError) return reply.code(err.statusCode).send({ error: err.code });
+    if (err.statusCode && err.statusCode >= 400 && err.statusCode < 500) return reply.code(err.statusCode).send({ error: "invalid_request" });
     return reply.code(500).send({ error: "internal_error" });
   });
   app.get("/health", async () => ({ ok: true }));

@@ -11,9 +11,11 @@ import { REGISTRY, type NodeCtx, type NodeResult } from "./registry.js";
 
 export interface ExecutorDeps {
   db: Db;
-  env: Record<string, string>;          // non-secret env exposed to expressions ($env)
+  env: Record<string, string>;
   decrypt(sealed: string): Promise<Record<string, unknown>>;
   enqueueDelayed(executionId: string, runAt: Date): Promise<void>;
+  assertOwned(executionId: string): Promise<void>;
+  idempotencyKey(executionId: string, nodeKey: string): string;
 }
 
 interface Cursor { completed?: string[]; frontier?: string[] }
@@ -92,6 +94,8 @@ export async function runExecution(deps: ExecutorDeps, executionId: string): Pro
     const ctx: NodeCtx = {
       db, env: deps.env, workspaceId: execution.workspaceId, executionId,
       node, items, nodeOutputs, getCredential,
+      idempotencyKey: deps.idempotencyKey(executionId, node.key),
+      assertOwned: () => deps.assertOwned(executionId),
       scope: () => buildScope({ json: items[0] ?? {}, nodeOutputs, env: deps.env }),
     };
 

@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
-import "./globals.css";
+"use client";
 
-export const metadata: Metadata = { title: "AutoFlow IR", description: "پلتفرم اتوماسیون گردش‌کار برای بازار ایران" };
+import "./globals.css";
 
 const nav = [
   { href: "/workflows", label: "ورک‌فلوها" },
