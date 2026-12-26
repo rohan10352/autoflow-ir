@@ -86,5 +86,6 @@ jobs:
       - name: Smoke test
         run: |
           sleep 15
-          curl -fsS "https://autoflow-api.${{ secrets.CF_ZONE_DOMAIN }}/health" && echo "worker OK"
+          curl -fsS "https://autoflow-api.rohan10352.workers.dev/health" && echo "worker OK"
+
 
