@@ -14,7 +14,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
 
 concurrency:
   group: deploy-production
@@ -27,6 +27,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
 
       - uses: actions/setup-node@v4
         with:
@@ -34,7 +36,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile?
+        run: pnpm install --no-frozen-lockfile
 
       - name: Typecheck
         run: pnpm turbo run typecheck
@@ -72,22 +74,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: DNS record for the API subdomain
-        if: true
-        run: |
-          curl -sS -X POST \
-            "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/dns_records" \
-            -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            --data '{"type":"CNAME","name":"autoflow-api","content":"autoflow-api.<account>.workers.dev","proxied":true}' || true
-        # The web subdomain (e.g. n8n-ir.<zone>) is attached to the Pages project's
-        # custom domains; set it once in the Pages project settings or via API.
-
       - name: Smoke test
         run: |
           sleep 15
-          curl -fsS "https://autoflow-api.<account>.workers.dev/health" && echo "worker OK"
-
-
-
+          curl -fsS "https://autoflow-api.${{ secrets.CF_ZONE_DOMAIN }}/health" && echo "worker OK"
 
