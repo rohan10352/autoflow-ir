@@ -67,9 +67,18 @@ jobs:
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
           GITHUB_WEBHOOK_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
 
-      - name: Publish Web to Pages
+      - name: Create Pages project
         working-directory: apps/api
-        run: pnpm wrangler pages deploy ../web/out --project-name autoflow-web --branch main
+        run: pnpm wrangler pages project create autoflow-web --production-branch main || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Publish Web to Pages
+        working-directory: /tmp
+        run: |
+          cp -r $GITHUB_WORKSPACE/apps/web/out ./out
+          npx wrangler@4 pages deploy ./out --project-name autoflow-web --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
