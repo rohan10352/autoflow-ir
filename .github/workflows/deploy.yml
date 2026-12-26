@@ -9,7 +9,7 @@ name: Deploy
 #   DATABASE_URL            (Supabase session pooler string)
 #   JWT_SECRET              (openssl rand -base64 32)
 #   ENCRYPTION_KEY          (openssl rand -base64 32)
-#   GITHUB_WEBHOOK_SECRET   (also set in the GitHub webhook that points at /hooks/github)
+#   WEBHOOK_SECRET   (also set in the GitHub webhook that points at /hooks/github)
 
 on:
   push:
@@ -57,7 +57,7 @@ jobs:
         working-directory: apps/api
         run: |
           printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nENCRYPTION_KEY=%s\nGITHUB_WEBHOOK_SECRET=%s\n' \
-            "$DATABASE_URL" "$JWT_SECRET" "$ENCRYPTION_KEY" "$GITHUB_WEBHOOK_SECRET" \
+            "$DATABASE_URL" "$JWT_SECRET" "$ENCRYPTION_KEY" "$WEBHOOK_SECRET" \
             | pnpm wrangler secret bulk -
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -65,7 +65,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
-          GITHUB_WEBHOOK_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
 
       - name: Create Pages project
         working-directory: apps/api
@@ -87,5 +87,7 @@ jobs:
         run: |
           sleep 15
           curl -fsS "https://autoflow-api.rohan10352.workers.dev/health" && echo "worker OK"
+
+
 
 
