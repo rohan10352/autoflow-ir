@@ -191,7 +191,7 @@ function EditorInner() {
               <div className="text-sm" dir="ltr">{String((selected.data as { type: string }).type)}</div>
               <input className="input" value={String((selected.data as { label: string }).label)}
                 onChange={(e) => setNodes((ns) => ns.map((n) => n.id === selected.id ? { ...n, data: { ...n.data, label: e.target.value } } : n))} />
-              <label className="label">پیکربندی (JSON + عبارات ‎{{ … }}‎)</label>
+              <label className="label">پیکربندی (JSON + عبارات {'{{ ... }}'})</label>
               <textarea className="input font-mono" dir="ltr" rows={12} value={configText} onChange={(e) => setConfigText(e.target.value)} />
             </>
           ) : <p className="text-xs text-slate-500">یک نود را انتخاب کنید</p>}
